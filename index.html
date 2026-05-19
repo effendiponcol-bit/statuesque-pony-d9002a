@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aplikasi Ujian Online SDN Ekasari (Bank Soal)</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --secondary: #64748b;
+            --accent: #f59e0b;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --bg: #f1f5f9;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-radius: 12px;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        body { background-color: var(--bg); color: var(--text-main); line-height: 1.6; padding-bottom: 40px; }
+        
+        /* Helpers */
+        .hidden { display: none !important; }
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; transition: 0.2s; font-size: 0.9rem; display: inline-flex; align-items: center; justify-content: center; gap: 5px;}
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-primary:hover { background-color: var(--primary-dark); }
+        .btn-success { background-color: var(--success); color: white; }
+        .btn-danger { background-color: var(--danger); color: white; }
+        .btn-warning { background-color: var(--accent); color: white; }
+        .btn-secondary { background-color: #e2e8f0; color: var(--text-main); }
+        .btn-block { width: 100%; display: flex; margin-bottom: 10px; }
+        
+        .card { background: var(--card-bg); padding: 20px; border-radius: var(--border-radius); box-shadow: var(--shadow); margin-bottom: 20px; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #f1f5f9; }
+        
+        /* Forms */
+        .form-group { margin-bottom: 15px; }
+        .form-label { display: block; margin-bottom: 5px; font-weight: 600; color: var(--text-muted); font-size: 0.9rem; }
+        .form-control { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; }
+        .form-control:focus { outline: 2px solid var(--primary); border-color: transparent; }
+        textarea.form-control { resize: vertical; min-height: 80px; }
+        .form-row { display: flex; gap: 15px; }
+        .form-row .form-group { flex: 1; }
+
+        /* Login Screen */
+        .login-wrapper { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 80vh; text-align: center; }
+        .role-cards { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; margin-top: 20px; }
+        .role-card { cursor: pointer; width: 140px; padding: 20px; border: 2px solid transparent; transition: 0.2s; background: white; border-radius: 12px; box-shadow: var(--shadow); }
+        .role-card:hover { border-color: var(--primary); transform: translateY(-5px); }
+        .role-icon { font-size: 3rem; margin-bottom: 10px; display: block; }
+
+        /* Exam List (Teacher) */
+        .exam-list-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 10px; background: #fff; transition: 0.2s; }
+        .exam-list-item:hover { border-color: var(--primary); }
+        .exam-info h4 { color: var(--primary); margin-bottom: 5px; }
+        .exam-info p { font-size: 0.85rem; color: var(--text-muted); margin: 0; }
+        .exam-actions { display: flex; gap: 5px; }
+
+        /* Header Ujian */
+        .exam-header { text-align: center; border-bottom: 3px double var(--text-main); padding-bottom: 15px; margin-bottom: 20px; background: #fff; border-radius: 8px; }
+        .exam-header h2 { font-size: 1.1rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+        .exam-header h1 { font-size: 1.5rem; margin: 5px 0; font-weight: 800; color: var(--primary); }
+        .exam-meta { display: flex; justify-content: center; gap: 15px; font-size: 0.9rem; margin-top: 10px; flex-wrap: wrap; background: #f8fafc; padding: 8px; border-radius: 20px; }
+        .timer-badge { background: var(--danger); color: white; padding: 8px 15px; border-radius: 30px; font-weight: bold; font-size: 1rem; position: fixed; top: 10px; right: 10px; z-index: 100; box-shadow: 0 4px 10px rgba(0,0,0,0.3); border: 2px solid white;}
+
+        /* Question Layout */
+        .section-title { background: var(--text-main); color: white; padding: 10px; border-radius: 8px; margin: 25px 0 15px 0; font-weight: bold; }
+        .question-item { margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px dashed #e2e8f0; }
+        .q-number { font-weight: bold; color: var(--primary); margin-bottom: 8px; display: block; }
+        .q-text { margin-bottom: 12px; font-weight: 500; font-size: 1.05rem; }
+        .options-grid { display: grid; gap: 10px; }
+        .option-label { display: flex; align-items: center; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; transition: 0.2s; background: white; }
+        .option-label:hover { background-color: #f1f5f9; }
+        .option-label input { margin-right: 12px; transform: scale(1.3); }
+
+        /* Tabs */
+        .tabs { display: flex; margin-bottom: 20px; border-bottom: 2px solid #e2e8f0; overflow-x: auto; padding-bottom: 2px;}
+        .tab-btn { padding: 10px 20px; cursor: pointer; color: var(--text-muted); font-weight: 600; border-bottom: 3px solid transparent; white-space: nowrap; transition: 0.2s;}
+        .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+        .tab-btn:hover:not(.active) { color: var(--text-main); }
+
+        /* Table */
+        .table-responsive { overflow-x: auto; border-radius: 8px; border: 1px solid #e2e8f0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; background: white; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #e2e8f0; }
+        th { background-color: #f8fafc; color: var(--text-muted); font-weight: 700; }
+        .score-pass { color: var(--success); font-weight: bold; }
+
+        /* Modal & Toast */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 1000; backdrop-filter: blur(2px); }
+        .modal-box { background: white; padding: 25px; border-radius: var(--border-radius); width: 90%; max-width: 450px; text-align: center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); animation: popIn 0.3s ease; }
+        @keyframes popIn { from {transform: scale(0.9); opacity: 0;} to {transform: scale(1); opacity: 1;} }
+
+        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 12px 24px; border-radius: 50px; z-index: 2000; opacity: 0; transition: 0.3s; pointer-events: none; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); font-size: 0.9rem; }
+        .toast.show { opacity: 1; bottom: 40px; }
+
+        /* Mobile */
+        @media (max-width: 600px) {
+            .container { padding: 10px; }
+            .form-row { flex-direction: column; gap: 0; }
+            .exam-list-item { flex-direction: column; align-items: flex-start; gap: 10px; }
+            .exam-actions { width: 100%; justify-content: flex-end; border-top: 1px solid #f1f5f9; padding-top: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">Notifikasi</div>
+
+    <!-- Modals -->
+    <div id="confirmModal" class="modal-overlay hidden">
+        <div class="modal-box">
+            <h3 style="margin-bottom: 10px; font-size: 1.2rem;">Konfirmasi</h3>
+            <p id="confirmMessage" style="margin-bottom: 25px; color: var(--text-muted);">Apakah Anda yakin?</p>
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button class="btn btn-secondary" onclick="closeModal('confirmModal')">Batal</button>
+                <button id="confirmBtnAction" class="btn btn-primary">Ya</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. LANDING PAGE -->
+    <section id="view-landing" class="container login-wrapper">
+        <div style="margin-bottom: 20px;">
+            <h1 style="color: var(--primary); font-size: 2rem;">E-UJIAN SDN EKASARI</h1>
+            <p style="color: var(--secondary); font-size: 1.1rem;">Sistem Manajemen Bank Soal & Ujian Harian</p>
+        </div>
+        
+        <div class="role-cards">
+            <div class="role-card" onclick="navTo('view-login-teacher')">
+                <span class="role-icon">👨‍🏫</span>
+                <h3>GURU</h3>
+                <small style="color:var(--text-muted)">Kelola Soal & Nilai</small>
+            </div>
+            <div class="role-card" onclick="navTo('view-login-student')">
+                <span class="role-icon">🎓</span>
+                <h3>SISWA</h3>
+                <small style="color:var(--text-muted)">Kerjakan Ujian</small>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. TEACHER LOGIN -->
+    <section id="view-login-teacher" class="container login-wrapper hidden">
+        <div class="card" style="width: 100%; max-width: 400px;">
+            <h2 style="text-align: center; margin-bottom: 20px;">Login Guru</h2>
+            <div class="form-group">
+                <label class="form-label">Password Default</label>
+                <input type="password" id="teacherPass" class="form-control" placeholder="Masukkan password (admin)">
+            </div>
+            <button class="btn btn-primary btn-block" onclick="teacherLogin()">Masuk Dashboard</button>
+            <button class="btn btn-secondary btn-block" onclick="navTo('view-landing')">Kembali</button>
+        </div>
+    </section>
+
+    <!-- 3. TEACHER DASHBOARD -->
+    <section id="view-teacher-dashboard" class="container hidden">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h2>Dashboard Guru</h2>
+            <button class="btn btn-danger" onclick="logout()">Keluar</button>
+        </div>
+
+        <div class="tabs">
+            <div class="tab-btn active" onclick="switchTab('tab-exam-list')">Daftar Ujian (Bank Soal)</div>
+            <div class="tab-btn" onclick="switchTab('tab-editor')">Editor Soal</div>
+            <div class="tab-btn" onclick="switchTab('tab-results')">Rekap Nilai</div>
+        </div>
+
+        <!-- Tab: Exam List -->
+        <div id="tab-exam-list" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Bank Soal Harian</h3>
+                    <button class="btn btn-success" onclick="createNewExam()">+ Buat Ujian Baru</button>
+                </div>
+                <p style="margin-bottom: 15px; color: var(--text-muted);">Daftar mata pelajaran yang telah dibuat untuk ujian hari ini atau sebelumnya.</p>
+                <div id="examListContainer">
+                    <!-- Exam Items Rendered Here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Editor -->
+        <div id="tab-editor" class="tab-content hidden">
+            <div class="card" id="editorCard" style="border: 2px solid var(--primary);">
+                <div class="card-header">
+                    <h3 id="editorTitle">Setup Ujian</h3>
+                    <button class="btn btn-secondary" onclick="switchTab('tab-exam-list')">Batal</button>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Mata Pelajaran</label>
+                        <input type="text" id="edit-subject" class="form-control" placeholder="Contoh: Matematika">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Kelas / Fase</label>
+                        <input type="text" id="edit-class" class="form-control" value="Kelas 5 (Fase C)">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Tanggal Ujian</label>
+                        <input type="date" id="edit-date" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Durasi (Menit)</label>
+                        <input type="number" id="edit-duration" class="form-control" value="60">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Token Ujian (Unik)</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="edit-token" class="form-control" readonly>
+                        <button class="btn btn-warning" onclick="generateToken()">Ganti</button>
+                    </div>
+                </div>
+
+                <div style="max-height: 60vh; overflow-y: auto; padding-right: 10px; margin-top: 20px; border-top: 1px dashed #cbd5e1; padding-top: 20px;">
+                    <!-- Sections -->
+                    <div class="section-title">A. Pilihan Ganda (25 Soal)</div>
+                    <div id="editor-pg"></div>
+                    
+                    <div class="section-title">B. Isian Singkat (10 Soal)</div>
+                    <div id="editor-isian"></div>
+                    
+                    <div class="section-title">C. Essay / Uraian (5 Soal)</div>
+                    <div id="editor-essay"></div>
+                </div>
+
+                <div style="margin-top: 20px; text-align: right;">
+                    <button class="btn btn-primary" style="padding: 12px 30px;" onclick="saveExam()">Simpan Ujian ke Bank Soal</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Results -->
+        <div id="tab-results" class="tab-content hidden">
+            <div class="card">
+                <div class="card-header">
+                    <h3>Rekapitulasi Nilai</h3>
+                    <select id="filterExamSelect" class="form-control" style="width: 250px;" onchange="renderResults()">
+                        <option value="all">Semua Mata Pelajaran</option>
+                    </select>
+                </div>
+                <div class="table-responsive">
+                    <table id="resultTable">
+                        <thead>
+                            <tr>
+                                <th>Nama Siswa</th>
+                                <th>Mata Pelajaran</th>
+                                <th>Nilai PG</th>
+                                <th>Nilai Isian</th>
+                                <th>Nilai Essay</th>
+                                <th>Total</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultTableBody">
+                            <!-- Rows -->
+                        </tbody>
+                    </table>
+                </div>
+                <p id="noDataMsg" class="text-muted" style="text-align: center; margin-top: 20px; display: none;">Belum ada data nilai.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. STUDENT LOGIN -->
+    <section id="view-login-student" class="container login-wrapper hidden">
+        <div class="card" style="width: 100%; max-width: 400px;">
+            <h2 style="text-align: center; margin-bottom: 20px;">Login Siswa</h2>
+            <div class="form-group">
+                <label class="form-label">Token Ujian Hari Ini</label>
+                <input type="text" id="studentToken" class="form-control" placeholder="Masukkan token dari guru" style="text-transform: uppercase; letter-spacing: 1px;">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Nama Lengkap</label>
+                <input type="text" id="studentName" class="form-control" placeholder="Nama lengkap anda">
+            </div>
+            <button class="btn btn-primary btn-block" onclick="studentLogin()">Mulai Mengerjakan</button>
+            <button class="btn btn-secondary btn-block" onclick="navTo('view-landing')">Kembali</button>
+        </div>
+    </section>
+
+    <!-- 5. STUDENT EXAM -->
+    <section id="view-exam" class="container hidden">
+        <div id="timerDisplay" class="timer-badge">00:00</div>
+
+        <div class="exam-header">
+            <h2>UJIAN SEKOLAH BERBASIS ANDROID</h2>
+            <h1 id="disp-school">SDN EKASARI</h1>
+            <div class="exam-meta">
+                <span id="disp-subject">Matematika</span>
+                <span>|</span>
+                <span id="disp-class">Kelas 5</span>
+                <span>|</span>
+                <span id="disp-date">Senin, 01 Jan</span>
+            </div>
+        </div>
+
+        <form id="examForm" onsubmit="event.preventDefault(); confirmSubmitExam();">
+            <div class="section-title">A. Pilihan Ganda</div>
+            <div id="exam-pg-container"></div>
+
+            <div class="section-title">B. Isian Singkat</div>
+            <div id="exam-isian-container"></div>
+
+            <div class="section-title">C. Uraian (Essay)</div>
+            <div id="exam-essay-container"></div>
+
+            <div style="margin-top: 40px; text-align: center; padding-bottom: 40px;">
+                <button type="submit" class="btn btn-primary" style="width: 100%; padding: 15px; font-size: 1.1rem;">SELESAI & KUMPULKAN</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- 6. STUDENT FINISHED -->
+    <section id="view-finished" class="container login-wrapper hidden">
+        <div class="card" style="text-align: center;">
+            <span style="font-size: 5rem;">🎉</span>
+            <h2 style="margin: 20px 0;">Ujian Selesai!</h2>
+            <p>Jawaban <b id="finish-name"></b> tersimpan dengan aman.</p>
+            <p>Silakan kembalikan HP kepada guru atau pengawas.</p>
+            <br>
+            <button class="btn btn-secondary" onclick="location.reload()">Kembali ke Halaman Utama</button>
+        </div>
+    </section>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- DATA MANAGEMENT ---
+        const DB_KEY = 'sdn_ekasari_v2';
+        
+        // Initial Template for a NEW Exam
+        const newExamTemplate = {
+            id: null, // timestamp
+            subject: "",
+            className: "Kelas 5 (Fase C)",
+            date: new Date().toISOString().split('T')[0],
+            token: "",
+            duration: 60,
+            questions: {
+                pg: Array(25).fill({ text: "", options: ["", "", "", ""], key: 0 }),
+                isian: Array(10).fill({ text: "", key: "" }),
+                essay: Array(5).fill({ text: "" })
+            }
+        };
+
+        let db = JSON.parse(localStorage.getItem(DB_KEY)) || { exams: [], results: [] };
+        let currentEditingExam = null; // Holds object currently in editor
+        let activeExamForStudent = null; // Holds exam object student is taking
+        let timerInterval = null;
+
+        // --- UTILS ---
+        function saveDB() {
+            localStorage.setItem(DB_KEY, JSON.stringify(db));
+        }
+
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.style.background = isError ? '#ef4444' : '#333';
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function navTo(viewId) {
+            document.querySelectorAll('section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(viewId).classList.remove('hidden');
+            window.scrollTo(0,0);
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.remove('hidden');
+            
+            // Refresh views based on tab
+            if(tabId === 'tab-exam-list') renderExamList();
+            if(tabId === 'tab-results') updateResultFilter();
+
+            const btns = document.querySelectorAll('.tab-btn');
+            btns.forEach(btn => {
+                if(btn.getAttribute('onclick').includes(tabId)) btn.classList.add('active');
+            });
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // --- TEACHER FUNCTIONS ---
+        function teacherLogin() {
+            const pass = document.getElementById('teacherPass').value;
+            if(pass === 'admin') {
+                navTo('view-teacher-dashboard');
+                renderExamList();
+            } else {
+                showToast("Password Salah!", true);
+            }
+        }
+
+        function logout() {
+            clearInterval(timerInterval);
+            navTo('view-landing');
+            document.getElementById('teacherPass').value = '';
+        }
+
+        // --- EXAM LIST & EDITOR ---
+        function renderExamList() {
+            const container = document.getElementById('examListContainer');
+            container.innerHTML = '';
+            
+            if(db.exams.length === 0) {
+                container.innerHTML = `<div style="text-align:center; padding: 20px; color: var(--text-muted);">Belum ada ujian dibuat. Klik tombol "Buat Ujian Baru".</div>`;
+                return;
+            }
+
+            // Sort by latest
+            const sortedExams = [...db.exams].sort((a,b) => b.id - a.id);
+
+            sortedExams.forEach(exam => {
+                const item = document.createElement('div');
+                item.className = 'exam-list-item';
+                item.innerHTML = `
+                    <div class="exam-info">
+                        <h4>${exam.subject}</h4>
+                        <p>📅 ${exam.date} | ⏱️ ${exam.duration} Menit</p>
+                        <p>🏷️ Token: <strong style="color:var(--primary); letter-spacing:1px;">${exam.token}</strong></p>
+                    </div>
+                    <div class="exam-actions">
+                        <button class="btn btn-primary btn-sm" onclick="loadExamToEditor(${exam.id})">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteExam(${exam.id})">Hapus</button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function createNewExam() {
+            // Create a deep copy of template
+            currentEditingExam = JSON.parse(JSON.stringify(newExamTemplate));
+            currentEditingExam.id = Date.now();
+            generateToken();
+            populateEditorForm();
+            switchTab('tab-editor');
+        }
+
+        function loadExamToEditor(id) {
+            const exam = db.exams.find(e => e.id === id);
+            if(exam) {
+                currentEditingExam = JSON.parse(JSON.stringify(exam));
+                populateEditorForm();
+                switchTab('tab-editor');
+            }
+        }
+
+        function populateEditorForm() {
+            document.getElementById('edit-subject').value = currentEditingExam.subject;
+            document.getElementById('edit-class').value = currentEditingExam.className;
+            document.getElementById('edit-date').value = currentEditingExam.date;
+            document.getElementById('edit-duration').value = currentEditingExam.duration;
+            document.getElementById('edit-token').value = currentEditingExam.token;
+            document.getElementById('editorTitle').textContent = `Editor: ${currentEditingExam.subject || 'Ujian Baru'}`;
+            
+            renderQuestionEditors();
+        }
+
+        function generateToken() {
+            const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+            let token = "";
+            for(let i=0; i<6; i++) token += chars.charAt(Math.floor(Math.random() * chars.length));
+            document.getElementById('edit-token').value = token;
+            if(currentEditingExam) currentEditingExam.token = token;
+        }
+
+        function deleteExam(id) {
+            document.getElementById('confirmMessage').textContent = "Yakin hapus ujian ini? Data nilai siswa terkait juga akan terhapus.";
+            document.getElementById('confirmBtnAction').onclick = () => {
+                db.exams = db.exams.filter(e => e.id !== id);
+                db.results = db.results.filter(r => r.examId !== id);
+                saveDB();
+                closeModal('confirmModal');
+                renderExamList();
+                showToast("Ujian dihapus.");
+            };
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        // --- QUESTION EDITOR LOGIC (Similar to previous but using currentEditingExam) ---
+        function renderQuestionEditors() {
+            // Helper to build inputs
+            const buildPG = () => {
+                const container = document.getElementById('editor-pg');
+                container.innerHTML = '';
+                currentEditingExam.questions.pg.forEach((q, i) => {
+                    container.innerHTML += `
+                    <div class="question-item">
+                        <span class="q-number">PG ${i+1}</span>
+                        <div class="form-group"><textarea class="form-control" data-type="pg" data-idx="${i}" data-field="text" placeholder="Soal...">${q.text}</textarea></div>
+                        <div class="options-grid">
+                            ${[0,1,2,3].map(opt => `<input type="text" class="form-control" data-type="pg" data-idx="${i}" data-field="opt${opt}" value="${q.options[opt]}" placeholder="Opsi ${String.fromCharCode(65+opt)}">`).join('')}
+                        </div>
+                        <div class="form-group" style="margin-top:10px;">
+                            <label>Kunci:</label>
+                            <select class="form-control" data-type="pg" data-idx="${i}" data-field="key">
+                                ${[0,1,2,3].map(opt => `<option value="${opt}" ${q.key == opt ? 'selected' : ''}>${String.fromCharCode(65+opt)}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>`;
+                });
+            };
+
+            const buildIsian = () => {
+                const container = document.getElementById('editor-isian');
+                container.innerHTML = '';
+                currentEditingExam.questions.isian.forEach((q, i) => {
+                    container.innerHTML += `
+                    <div class="question-item">
+                        <span class="q-number">Isian ${i+1}</span>
+                        <div class="form-group"><textarea class="form-control" data-type="isian" data-idx="${i}" data-field="text">${q.text}</textarea></div>
+                        <div class="form-group"><label>Kunci:</label><input type="text" class="form-control" data-type="isian" data-idx="${i}" data-field="key" value="${q.key}"></div>
+                    </div>`;
+                });
+            };
+
+            const buildEssay = () => {
+                const container = document.getElementById('editor-essay');
+                container.innerHTML = '';
+                currentEditingExam.questions.essay.forEach((q, i) => {
+                    container.innerHTML += `
+                    <div class="question-item">
+                        <span class="q-number">Essay ${i+1}</span>
+                        <div class="form-group"><textarea class="form-control" data-type="essay" data-idx="${i}" data-field="text">${q.text}</textarea></div>
+                    </div>`;
+                });
+            };
+
+            buildPG();
+            buildIsian();
+            buildEssay();
+        }
+
+        function saveExam() {
+            // Update basic info
+            currentEditingExam.subject = document.getElementById('edit-subject').value || "Tanpa Judul";
+            currentEditingExam.className = document.getElementById('edit-class').value;
+            currentEditingExam.date = document.getElementById('edit-date').value;
+            currentEditingExam.duration = parseInt(document.getElementById('edit-duration').value);
+            currentEditingExam.token = document.getElementById('edit-token').value;
+
+            // Update questions from DOM
+            const inputs = document.querySelectorAll('#editorCard input, #editorCard textarea, #editorCard select');
+            inputs.forEach(input => {
+                if(input.dataset.type) {
+                    const { type, idx, field } = input.dataset;
+                    const qObj = currentEditingExam.questions[type][parseInt(idx)];
+                    
+                    if (type === 'pg') {
+                        if(field === 'text' || field === 'key') qObj[field] = input.value;
+                        else qObj.options[field.replace('opt','')] = input.value;
+                    } else {
+                        qObj[field] = input.value;
+                    }
+                }
+            });
+
+            // Save to DB
+            const existingIndex = db.exams.findIndex(e => e.id === currentEditingExam.id);
+            if(existingIndex >= 0) {
+                db.exams[existingIndex] = currentEditingExam;
+            } else {
+                db.exams.push(currentEditingExam);
+            }
+            
+            saveDB();
+            showToast("Ujian Berhasil Disimpan!");
+            switchTab('tab-exam-list');
+        }
+
+        // --- STUDENT FUNCTIONS ---
+        function studentLogin() {
+            const token = document.getElementById('studentToken').value.trim().toUpperCase();
+            const name = document.getElementById('studentName').value.trim();
+
+            if(!name) { showToast("Nama wajib diisi!", true); return; }
+            
+            // Find exam by token
+            const exam = db.exams.find(e => e.token === token);
+            if(!exam) { showToast("Token tidak valid!", true); return; }
+
+            activeExamForStudent = exam;
+            window.currentUser = { name: name };
+
+            // Setup Exam View
+            document.getElementById('disp-subject').textContent = exam.subject;
+            document.getElementById('disp-class').textContent = exam.className;
+            const dateObj = new Date(exam.date);
+            const options = { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' };
+            document.getElementById('disp-date').textContent = dateObj.toLocaleDateString('id-ID', options);
+
+            renderExamQuestions();
+            startTimer(exam.duration * 60);
+            navTo('view-exam');
+        }
+
+        function renderExamQuestions() {
+            const pgContainer = document.getElementById('exam-pg-container');
+            const isianContainer = document.getElementById('exam-isian-container');
+            const essayContainer = document.getElementById('exam-essay-container');
+            
+            pgContainer.innerHTML = ''; isianContainer.innerHTML = ''; essayContainer.innerHTML = '';
+
+            activeExamForStudent.questions.pg.forEach((q, i) => {
+                if(!q.text) return;
+                const html = `
+                <div class="question-item">
+                    <span class="q-number">${i+1}.</span>
+                    <p class="q-text">${q.text}</p>
+                    <div class="options-grid">
+                        ${q.options.map((opt, optIdx) => `
+                            <label class="option-label">
+                                <input type="radio" name="pg_${i}" value="${optIdx}">
+                                ${String.fromCharCode(65+optIdx)}. ${opt}
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>`;
+                pgContainer.innerHTML += html;
+            });
+
+            activeExamForStudent.questions.isian.forEach((q, i) => {
+                if(!q.text) return;
+                isianContainer.innerHTML += `
+                <div class="question-item">
+                    <span class="q-number">${i+1}.</span>
+                    <p class="q-text">${q.text}</p>
+                    <input type="text" name="isian_${i}" class="form-control" placeholder="Jawaban...">
+                </div>`;
+            });
+
+            activeExamForStudent.questions.essay.forEach((q, i) => {
+                if(!q.text) return;
+                essayContainer.innerHTML += `
+                <div class="question-item">
+                    <span class="q-number">${i+1}.</span>
+                    <p class="q-text">${q.text}</p>
+                    <textarea name="essay_${i}" class="form-control" rows="3" placeholder="Tuliskan jawaban lengkap..."></textarea>
+                </div>`;
+            });
+        }
+
+        function startTimer(seconds) {
+            const timerDisplay = document.getElementById('timerDisplay');
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                const m = Math.floor(seconds / 60);
+                const s = seconds % 60;
+                timerDisplay.textContent = `${m < 10 ? '0'+m : m}:${s < 10 ? '0'+s : s}`;
+                if(seconds <= 0) {
+                    clearInterval(timerInterval);
+                    submitExamLogic(true);
+                }
+                seconds--;
+            }, 1000);
+        }
+
+        function confirmSubmitExam() {
+            document.getElementById('confirmMessage').textContent = "Apakah Anda yakin ingin mengumpulkan jawaban?";
+            document.getElementById('confirmBtnAction').onclick = () => {
+                closeModal('confirmModal');
+                submitExamLogic();
+            };
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function submitExamLogic(force = false) {
+            clearInterval(timerInterval);
+            const result = {
+                id: Date.now(),
+                examId: activeExamForStudent.id,
+                examName: activeExamForStudent.subject,
+                name: window.currentUser.name,
+                date: new Date().toLocaleString('id-ID'),
+                answers: {},
+                scores: { pg: 0, isian: 0, essay: 0, total: 0 }
+            };
+
+            // Grade PG
+            let pgScore = 0;
+            for(let i=0; i<25; i++) {
+                const selected = document.querySelector(`input[name="pg_${i}"]:checked`);
+                const key = activeExamForStudent.questions.pg[i].key;
+                const val = selected ? parseInt(selected.value) : -1;
+                result.answers[`pg_${i}`] = val;
+                if(activeExamForStudent.questions.pg[i].text && val == key) pgScore += 4;
+            }
+            result.scores.pg = pgScore;
+
+            // Grade Isian
+            let isianScore = 0;
+            for(let i=0; i<10; i++) {
+                const input = document.querySelector(`input[name="isian_${i}"]`);
+                const val = input ? input.value.trim().toLowerCase() : "";
+                const key = activeExamForStudent.questions.isian[i].key.trim().toLowerCase();
+                result.answers[`isian_${i}`] = val;
+                if(activeExamForStudent.questions.isian[i].text && val === key) isianScore += 10;
+            }
+            result.scores.isian = isianScore;
+
+            // Collect Essay
+            result.answers.essay = [];
+            for(let i=0; i<5; i++) {
+                const input = document.querySelector(`textarea[name="essay_${i}"]`);
+                result.answers.essay.push(input ? input.value : "");
+            }
+            result.scores.essay = 0; // Pending
+
+            db.results.push(result);
+            saveDB();
+
+            document.getElementById('finish-name').textContent = window.currentUser.name;
+            navTo('view-finished');
+        }
+
+        // --- RESULTS MANAGEMENT ---
+        function updateResultFilter() {
+            const select = document.getElementById('filterExamSelect');
+            select.innerHTML = '<option value="all">Semua Mata Pelajaran</option>';
+            db.exams.forEach(e => {
+                select.innerHTML += `<option value="${e.id}">${e.subject} (${e.date})</option>`;
+            });
+            renderResults();
+        }
+
+        function renderResults() {
+            const filterId = document.getElementById('filterExamSelect').value;
+            const tbody = document.getElementById('resultTableBody');
+            const noData = document.getElementById('noDataMsg');
+            tbody.innerHTML = '';
+
+            let resultsToShow = db.results;
+            if(filterId !== 'all') {
+                resultsToShow = db.results.filter(r => r.examId == filterId);
+            }
+
+            if(resultsToShow.length === 0) {
+                noData.style.display = 'block';
+                return;
+            }
+            noData.style.display = 'none';
+
+            resultsToShow.forEach(res => {
+                const tr = document.createElement('tr');
+                // Calculate total average (PG+Isian+Essay)/3. If Essay=0, show pending.
+                const total = res.scores.essay > 0 
+                    ? ((res.scores.pg + res.scores.isian + res.scores.essay) / 3).toFixed(1) 
+                    : "Pending";
+
+                tr.innerHTML = `
+                    <td>${res.name}</td>
+                    <td>${res.examName}</td>
+                    <td class="score-pass">${res.scores.pg}</td>
+                    <td class="score-pass">${res.scores.isian}</td>
+                    <td>
+                        <span class="${res.scores.essay > 0 ? 'score-pass' : 'text-muted'}">${res.scores.essay || '-'}</span>
+                        <button onclick="gradeEssay('${res.id}')" style="margin-left:5px; border:none; bg:none; cursor:pointer; font-size:1.1rem">✏️</button>
+                    </td>
+                    <td><strong>${total}</strong></td>
+                    <td><button class="btn btn-secondary" style="padding: 5px 10px; font-size:0.8rem" onclick="viewDetail('${res.id}')">Lihat</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function gradeEssay(id) {
+            const res = db.results.find(r => r.id == id);
+            if(res) {
+                const score = prompt("Masukkan Nilai Essay (0-100):", res.scores.essay);
+                if(score !== null && !isNaN(score)) {
+                    res.scores.essay = parseFloat(score);
+                    saveDB();
+                    renderResults();
+                }
+            }
+        }
+
+        function viewDetail(id) {
+            const res = db.results.find(r => r.id == id);
+            if(!res) return;
+            let detail = `Nama: ${res.name}\nPelajaran: ${res.examName}\n\n--- JAWABAN PG ---\n`;
+            // Reconstruct logic similar to previous version
+            alert("Detail Jawaban (Lihat Console untuk format lengkap jika terpotong):\n" + JSON.stringify(res.answers, null, 2));
+        }
+
+    </script>
+</body>
+</html>
